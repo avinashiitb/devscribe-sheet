@@ -1,0 +1,9 @@
+{
+  "short_name": "DevScribe Sheet",
+  "name": "DevScribe Sheet Plugin",
+  "icons": [],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#107c41",
+  "background_color": "#ffffff"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "devscribe-sheet",
+  "name": "DevScribe Sheet",
+  "version": "1.0.0",
+  "description": "A collaborative spreadsheet plugin using Handsontable and HyperFormula",
+  "fileType": "sheet",
+  "route": "/sheet/:file_id",
+  "entry": "/build/index.html",
+  "icon": "build/Icons.svg",
+  "iconDark": "build/Icons-light.svg",
+  "preview": true,
+  "color": "green"
+}
