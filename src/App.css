@@ -52,120 +52,109 @@ html, body, #root {
 }
 
 /* Header Area */
-.app-header {
-  background-color: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-color);
-  padding: 8px 16px 4px 16px;
+/* ---- Topbar: matches document-editor readdy-light-topbar ---- */
+.readdy-light-topbar {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.top-bar {
-  display: flex;
+  height: 40px;
+  padding: 0 16px 0 20px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #E5E7EB;
   align-items: center;
   justify-content: space-between;
-}
-
-.title-container {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.app-logo {
-  color: var(--accent-color);
-  font-size: 24px;
-  display: flex;
-  align-items: center;
-}
-
-.title-details {
-  display: flex;
-  flex-direction: column;
-}
-
-/* Breadcrumbs showing file parent location */
-.breadcrumbs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  color: var(--text-secondary);
-  margin-bottom: 2px;
-}
-
-.breadcrumb-item {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.breadcrumb-separator {
-  color: var(--text-secondary);
-  opacity: 0.6;
-}
-
-.doc-title-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.doc-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary);
-  max-width: 300px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: default;
   user-select: none;
+  font-family: 'Inter', sans-serif;
+  color: #374151;
+  flex-shrink: 0;
+}
+
+.dark-theme .readdy-light-topbar,
+.dark .readdy-light-topbar,
+[data-theme='dark'] .readdy-light-topbar {
+  background-color: #1d1d1d;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  color: #ededed;
+}
+
+.topbar-left, .topbar-center, .topbar-right {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+/* Breadcrumb navigation */
+.breadcrumb-folder {
+  color: #9CA3AF;
+  cursor: default;
+  transition: color 0.15s;
+}
+
+.dark-theme .breadcrumb-folder,
+.dark .breadcrumb-folder,
+[data-theme='dark'] .breadcrumb-folder {
+  color: #6b7280;
+}
+
+.breadcrumb-chevron {
+  color: #D1D5DB;
+  margin: 0 6px;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.breadcrumb-file {
+  font-weight: 600;
+  color: #111827;
+  cursor: default;
+}
+
+.dark-theme .breadcrumb-file,
+.dark .breadcrumb-file,
+[data-theme='dark'] .breadcrumb-file {
+  color: #ededed;
+}
+
+/* Save status (shared with document-editor pattern) */
+.save-status-container {
+  display: flex;
+  align-items: center;
 }
 
 .save-status {
-  font-size: 11px;
-  color: var(--text-secondary);
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 0.25s ease;
 }
 
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.save-status.saved {
+  background-color: #ECFDF5;
+  color: #059669;
 }
 
-.theme-toggle-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  padding: 6px;
-  border-radius: 50%;
-  transition: background 0.15s;
+.save-status.saving {
+  background-color: #EFF6FF;
+  color: #2563EB;
 }
 
-.theme-toggle-btn:hover {
-  background-color: var(--bg-tertiary);
-  color: var(--text-primary);
+.save-status.error {
+  background-color: #FEF2F2;
+  color: #DC2626;
 }
 
-/* Menu items */
-.menu-bar {
-  display: flex;
-  gap: 4px;
-  margin-top: 2px;
+/* Sheet menu items in topbar-right */
+.sheet-menu-bar {
+  gap: 2px;
 }
 
-.menu-item {
-  font-size: 14px;
-  color: var(--text-secondary);
-  padding: 4px 8px;
+.sheet-menu-item {
+  font-size: 13px;
+  color: #5f6368;
+  font-weight: 500;
+  padding: 4px 10px;
   border-radius: 4px;
   cursor: pointer;
   user-select: none;
@@ -173,54 +162,93 @@ html, body, #root {
   transition: background-color 0.15s;
 }
 
-.menu-item:hover {
-  background-color: var(--bg-tertiary);
-  color: var(--text-primary);
+.sheet-menu-item:hover {
+  background-color: #f1f3f4;
+  color: #3c4043;
 }
 
-.menu-dropdown {
+.dark-theme .sheet-menu-item,
+.dark .sheet-menu-item,
+[data-theme='dark'] .sheet-menu-item {
+  color: #9a9a9a;
+}
+
+.dark-theme .sheet-menu-item:hover,
+.dark .sheet-menu-item:hover,
+[data-theme='dark'] .sheet-menu-item:hover {
+  background-color: rgba(255, 255, 255, 0.07);
+  color: #ededed;
+}
+
+.sheet-menu-dropdown {
   display: none;
   position: absolute;
   top: 100%;
   right: 0;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  box-shadow: var(--shadow-md);
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
   z-index: 1000;
   min-width: 170px;
-  height: "stretch";
   padding: 6px 0;
 }
 
-.menu-item:hover .menu-dropdown {
+.dark-theme .sheet-menu-dropdown,
+.dark .sheet-menu-dropdown,
+[data-theme='dark'] .sheet-menu-dropdown {
+  background: #1a1a1a;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 15px -3px rgba(0,0,0,0.4);
+}
+
+.sheet-menu-item:hover .sheet-menu-dropdown {
   display: block;
 }
 
 .dropdown-action {
   padding: 8px 16px;
   font-size: 13px;
-  color: var(--text-primary);
+  color: #374151;
   display: flex;
   justify-content: space-between;
   align-items: center;
   cursor: pointer;
 }
 
+.dark-theme .dropdown-action,
+.dark .dropdown-action,
+[data-theme='dark'] .dropdown-action {
+  color: #ededed;
+}
+
 .dropdown-action:hover {
-  background-color: var(--bg-tertiary);
+  background-color: #f3f4f6;
+}
+
+.dark-theme .dropdown-action:hover,
+.dark .dropdown-action:hover,
+[data-theme='dark'] .dropdown-action:hover {
+  background-color: rgba(255, 255, 255, 0.07);
 }
 
 .dropdown-action span.shortcut {
-  color: var(--text-secondary);
+  color: #9ca3af;
   font-size: 11px;
 }
 
 .dropdown-divider {
   height: 1px;
-  background-color: var(--border-color);
+  background-color: #e5e7eb;
   margin: 6px 0;
 }
+
+.dark-theme .dropdown-divider,
+.dark .dropdown-divider,
+[data-theme='dark'] .dropdown-divider {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
 
 /* Toolbar */
 .toolbar {

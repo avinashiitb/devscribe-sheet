@@ -412,6 +412,35 @@ function App() {
     setTimeout(loadInitialData, 100);
   }, [fileId, isPreview]);
 
+  // --- Filename polling: refresh title every 5s from DevScribe to pick up renames ---
+  useEffect(() => {
+    if (!fileId || isPreview) return;
+    const pollTitle = async () => {
+      try {
+        if (window.pluginAPI?.getFileDetailsById) {
+          const info = await window.pluginAPI.getFileDetailsById(fileId);
+          if (info?.title && info.title !== fileName) {
+            setFileName(info.title);
+          }
+        }
+        if (window.pluginAPI?.getNestedPath) {
+          window.pluginAPI.getNestedPath({ fileId }).then((result) => {
+            if (result) {
+              const segs = [
+                ...result.folders.map((f) => ({ label: f.name, isFile: false })),
+                ...(result.file ? [{ label: result.file.title, isFile: true }] : []),
+              ];
+              setBreadcrumbs(segs);
+            }
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    };
+    const intervalId = setInterval(pollTitle, 5000);
+    return () => clearInterval(intervalId);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fileId, isPreview]);
+
   // --- Document Saving Lifecycle ---
   const handleSave = useCallback(async (showNotification = true) => {
     if (isPreview) return;
@@ -1352,99 +1381,142 @@ function App() {
       
       {/* Header (Hidden in preview) */}
       {!isPreview && (
-        <header className="app-header">
-          <div className="top-bar">
-            <div className="title-container">
-              
-              <div className="title-details">
-                <div className="doc-title-wrapper">
-                  <i className="ri-folder-open-line" style={{ color: 'var(--text-secondary)', fontSize: '16px', marginRight: '2px' }}></i>
-                  {breadcrumbs.filter(b => !b.isFile).map((b, idx) => (
-                    <React.Fragment key={idx}>
-                      <span className="breadcrumb-folder" style={{ color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 500 }}>
-                        {b.label}
+        <header className="readdy-light-topbar sheet-topbar">
+          {/* Left: breadcrumb path */}
+          <div className="topbar-left">
+            <nav
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 0,
+                fontSize: 12,
+                color: '#9ca3af',
+                overflow: 'visible',
+                flexWrap: 'nowrap',
+              }}
+              aria-label="file path"
+            >
+              <i className="ri-folder-open-line" style={{ marginRight: 6, fontSize: 11, opacity: 0.7, color: '#9ca3af' }}></i>
+              {(breadcrumbs.length > 0
+                ? breadcrumbs
+                : [{ label: fileName, isFile: true }]
+              ).map((seg, idx) => (
+                <React.Fragment key={idx}>
+                  {!seg.isFile && (
+                    <>
+                      <span
+                        className="breadcrumb-folder"
+                        style={{ whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', fontSize: 12, fontWeight: 500 }}
+                        title={seg.label}
+                      >
+                        {seg.label}
                       </span>
-                      <span className="breadcrumb-separator" style={{ color: 'var(--text-secondary)', opacity: 0.6, fontSize: '13px', margin: '0 2px' }}>/</span>
-                    </React.Fragment>
-                  ))}
-                  <span className="doc-title" title={fileName}>
-                    {fileName}
-                  </span>
-                  <div className="save-status">
-                    <i className={saveStatus.includes("Saving") ? "ri-loader-4-line ri-spin" : "ri-checkbox-circle-line"}></i>
-                    {saveStatus}
-                  </div>
-                </div>
+                      <span className="breadcrumb-chevron" style={{ userSelect: 'none' }}>›</span>
+                    </>
+                  )}
+                  {seg.isFile && (
+                    <span
+                      className="breadcrumb-file"
+                      style={{ whiteSpace: 'nowrap', fontSize: 13 }}
+                      title={seg.label}
+                    >
+                      {seg.label}
+                    </span>
+                  )}
+                </React.Fragment>
+              ))}
+            </nav>
+          </div>
+
+          {/* Center: save status */}
+          <div className="topbar-center">
+            <div className="save-status-container">
+              {saveStatus === 'Saved' && (
+                <span className="save-status saved" title="All changes saved">
+                  <i className="ri-checkbox-circle-fill"></i>
+                  Saved
+                </span>
+              )}
+              {saveStatus === 'Saving...' && (
+                <span className="save-status saving" title="Saving changes...">
+                  <i className="ri-loader-4-line ri-spin"></i>
+                  Saving
+                </span>
+              )}
+              {saveStatus === 'Error' && (
+                <span className="save-status error" title="Save failed">
+                  <i className="ri-error-warning-fill"></i>
+                  Save Error
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Right: menus */}
+          <div className="topbar-right sheet-menu-bar">
+            <div className="sheet-menu-item">File
+              <div className="sheet-menu-dropdown">
+                <div className="dropdown-action" onClick={() => {
+                  if (window.confirm("Start clean spreadsheet? Unsaved changes will be lost.")) {
+                    setSheetsData(defaultSheetsState);
+                    setActiveSheet("Sheet 1");
+                    setFileName("Untitled Spreadsheet");
+                    setTimeout(() => {
+                      if (hotInstanceRef.current && !hotInstanceRef.current.isDestroyed) {
+                        hotInstanceRef.current.loadData(getInitialGridData());
+                        hotInstanceRef.current.render();
+                      }
+                    }, 100);
+                    triggerAutoSave();
+                  }
+                }}>New spreadsheet</div>
+                <div className="dropdown-action" onClick={triggerImportClick}>Import File...</div>
+                <div className="dropdown-divider"></div>
+                <div className="dropdown-action" onClick={handleCSVExport}>Download CSV</div>
+                <div className="dropdown-action" onClick={handleJSONExport}>Download JSON</div>
               </div>
             </div>
 
-            {/* Dropdown menus (Moved to right side) */}
-            <div className="menu-bar">
-              <div className="menu-item">File
-                <div className="menu-dropdown">
-                  <div className="dropdown-action" onClick={() => {
-                    if (window.confirm("Start clean spreadsheet? Unsaved changes will be lost.")) {
-                      setSheetsData(defaultSheetsState);
-                      setActiveSheet("Sheet 1");
-                      setFileName("Untitled Spreadsheet");
-                      setTimeout(() => {
-                        if (hotInstanceRef.current && !hotInstanceRef.current.isDestroyed) {
-                          hotInstanceRef.current.loadData(getInitialGridData());
-                          hotInstanceRef.current.render();
-                        }
-                      }, 100);
+            <div className="sheet-menu-item">Edit
+              <div className="sheet-menu-dropdown">
+                <div className="dropdown-action" onClick={() => hotInstanceRef.current && hotInstanceRef.current.undo()}>Undo <span className="shortcut">Ctrl+Z</span></div>
+                <div className="dropdown-action" onClick={() => hotInstanceRef.current && hotInstanceRef.current.redo()}>Redo <span className="shortcut">Ctrl+Y</span></div>
+                <div className="dropdown-divider"></div>
+                <div className="dropdown-action" onClick={() => {
+                  if (window.confirm("Clear all cells inside this sheet?")) {
+                    if (hotInstanceRef.current) {
+                      const empty = Array.from({ length: DEFAULT_ROWS }, () => Array(DEFAULT_COLS).fill(""));
+                      hotInstanceRef.current.loadData(empty);
+                      setSheetsData(prev => {
+                        const updated = { ...prev };
+                        updated[activeSheet].styles = {};
+                        return updated;
+                      });
+                      hotInstanceRef.current.render();
                       triggerAutoSave();
                     }
-                  }}>New spreadsheet</div>
-                  <div className="dropdown-action" onClick={triggerImportClick}>Import File...</div>
-                  <div className="dropdown-divider"></div>
-                  <div className="dropdown-action" onClick={handleCSVExport}>Download CSV</div>
-                  <div className="dropdown-action" onClick={handleJSONExport}>Download JSON</div>
-                </div>
-              </div>
-
-              <div className="menu-item">Edit
-                <div className="menu-dropdown">
-                  <div className="dropdown-action" onClick={() => hotInstanceRef.current && hotInstanceRef.current.undo()}>Undo <span className="shortcut">Ctrl+Z</span></div>
-                  <div className="dropdown-action" onClick={() => hotInstanceRef.current && hotInstanceRef.current.redo()}>Redo <span className="shortcut">Ctrl+Y</span></div>
-                  <div className="dropdown-divider"></div>
-                  <div className="dropdown-action" onClick={() => {
-                    if (window.confirm("Clear all cells inside this sheet?")) {
-                      if (hotInstanceRef.current) {
-                        const empty = Array.from({ length: DEFAULT_ROWS }, () => Array(DEFAULT_COLS).fill(""));
-                        hotInstanceRef.current.loadData(empty);
-                        setSheetsData(prev => {
-                          const updated = { ...prev };
-                          updated[activeSheet].styles = {};
-                          return updated;
-                        });
-                        hotInstanceRef.current.render();
-                        triggerAutoSave();
-                      }
-                    }
-                  }}>Clear current sheet</div>
-                </div>
-              </div>
-
-              <div className="menu-item">Insert
-                <div className="menu-dropdown">
-                  <div className="dropdown-action" onClick={() => hotInstanceRef.current && hotInstanceRef.current.alter('insert_row_above', hotInstanceRef.current.getSelected() ? Math.min(hotInstanceRef.current.getSelected()[0][0], hotInstanceRef.current.getSelected()[0][2]) : 0, 1)}>Row above</div>
-                  <div className="dropdown-action" onClick={() => hotInstanceRef.current && hotInstanceRef.current.alter('insert_row_below', hotInstanceRef.current.getSelected() ? Math.max(hotInstanceRef.current.getSelected()[0][0], hotInstanceRef.current.getSelected()[0][2]) : hotInstanceRef.current.countRows()-1, 1)}>Row below</div>
-                  <div className="dropdown-action" onClick={() => hotInstanceRef.current && hotInstanceRef.current.alter('insert_col_start', hotInstanceRef.current.getSelected() ? Math.min(hotInstanceRef.current.getSelected()[0][1], hotInstanceRef.current.getSelected()[0][3]) : 0, 1)}>Column left</div>
-                  <div className="dropdown-action" onClick={() => hotInstanceRef.current && hotInstanceRef.current.alter('insert_col_start', hotInstanceRef.current.getSelected() ? Math.max(hotInstanceRef.current.getSelected()[0][1], hotInstanceRef.current.getSelected()[0][3])+1 : hotInstanceRef.current.countCols(), 1)}>Column right</div>
-                  <div className="dropdown-divider"></div>
-                  <div className="dropdown-action" onClick={() => setIsChartSidebarOpen(true)}>Chart...</div>
-                </div>
-              </div>
-
-              <div className="menu-item">Help
-                <div className="menu-dropdown">
-                  <div className="dropdown-action" onClick={() => showModalDialog("About DevScribe Sheets", null, null, false)}>About DevScribe Sheets</div>
-                  <div className="dropdown-action" onClick={() => showModalDialog("Supported Formulas", null, null, false)}>Supported Formulas</div>
-                </div>
+                  }
+                }}>Clear current sheet</div>
               </div>
             </div>
 
+            <div className="sheet-menu-item">Insert
+              <div className="sheet-menu-dropdown">
+                <div className="dropdown-action" onClick={() => hotInstanceRef.current && hotInstanceRef.current.alter('insert_row_above', hotInstanceRef.current.getSelected() ? Math.min(hotInstanceRef.current.getSelected()[0][0], hotInstanceRef.current.getSelected()[0][2]) : 0, 1)}>Row above</div>
+                <div className="dropdown-action" onClick={() => hotInstanceRef.current && hotInstanceRef.current.alter('insert_row_below', hotInstanceRef.current.getSelected() ? Math.max(hotInstanceRef.current.getSelected()[0][0], hotInstanceRef.current.getSelected()[0][2]) : hotInstanceRef.current.countRows()-1, 1)}>Row below</div>
+                <div className="dropdown-action" onClick={() => hotInstanceRef.current && hotInstanceRef.current.alter('insert_col_start', hotInstanceRef.current.getSelected() ? Math.min(hotInstanceRef.current.getSelected()[0][1], hotInstanceRef.current.getSelected()[0][3]) : 0, 1)}>Column left</div>
+                <div className="dropdown-action" onClick={() => hotInstanceRef.current && hotInstanceRef.current.alter('insert_col_start', hotInstanceRef.current.getSelected() ? Math.max(hotInstanceRef.current.getSelected()[0][1], hotInstanceRef.current.getSelected()[0][3])+1 : hotInstanceRef.current.countCols(), 1)}>Column right</div>
+                <div className="dropdown-divider"></div>
+                <div className="dropdown-action" onClick={() => setIsChartSidebarOpen(true)}>Chart...</div>
+              </div>
+            </div>
+
+            <div className="sheet-menu-item">Help
+              <div className="sheet-menu-dropdown">
+                <div className="dropdown-action" onClick={() => showModalDialog("About DevScribe Sheets", null, null, false)}>About DevScribe Sheets</div>
+                <div className="dropdown-action" onClick={() => showModalDialog("Supported Formulas", null, null, false)}>Supported Formulas</div>
+              </div>
+            </div>
           </div>
         </header>
       )}
