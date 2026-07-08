@@ -1,7 +1,7 @@
 {
   "id": "devscribe-sheet",
-  "name": "DevScribe Sheet",
-  "version": "1.0.0",
+  "name": "Sheet",
+  "version": "1.0.1",
   "description": "A collaborative spreadsheet plugin using Handsontable and HyperFormula",
   "fileType": "sheet",
   "route": "/sheet/:file_id",

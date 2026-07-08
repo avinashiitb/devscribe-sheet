@@ -5,6 +5,7 @@ import './App.css';
 import Handsontable from 'handsontable';
 import { HyperFormula } from 'hyperformula';
 import { Chart, registerables } from 'chart.js';
+import * as XLSX from 'xlsx';
 
 // Register Chart.js elements
 Chart.register(...registerables);
@@ -1221,6 +1222,45 @@ function App() {
     reader.readAsText(file);
   };
 
+  const handleXLSXImport = (file) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheetName];
+        const parsed = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+        
+        // Pad rows to match grid columns
+        const maxCols = parsed.reduce((max, row) => Math.max(max, row.length), 0);
+        const padded = parsed.map(row => {
+          const r = [...row];
+          while (r.length < maxCols) r.push('');
+          return r;
+        });
+
+        if (hotInstanceRef.current) {
+          hotInstanceRef.current.loadData(padded);
+          setSheetsData(prev => {
+            const updated = { ...prev };
+            updated[activeSheet] = { ...updated[activeSheet], styles: {}, data: padded };
+            return updated;
+          });
+          setTimeout(() => {
+            if (hotInstanceRef.current && !hotInstanceRef.current.isDestroyed) {
+              hotInstanceRef.current.render();
+              hotInstanceRef.current.selectCell(0, 0);
+            }
+          }, 50);
+        }
+      } catch (err) {
+        alert('Failed to import file: ' + err.message);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
   const handleJSONImport = (file) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -1282,6 +1322,8 @@ function App() {
       handleCSVImport(file);
     } else if (file.name.endsWith('.json')) {
       handleJSONImport(file);
+    } else if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+      handleXLSXImport(file);
     }
     e.target.value = ''; // Reset
   };
@@ -1771,7 +1813,7 @@ function App() {
         ref={fileInputRef} 
         onChange={handleFileChange}
         style={{ display: 'none' }} 
-        accept=".csv,.json"
+        accept=".csv,.json,.xlsx,.xls"
       />
     </div>
   );

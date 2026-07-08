@@ -815,3 +815,29 @@ html, body, #root {
   background-color: #1e3a8a;
   color: #60a5fa;
 }
+
+/* Light theme: Ensure all Handsontable cell text is dark enough for readability */
+:root .htCore td,
+:root .htCore th,
+[data-theme='light'] .htCore td,
+[data-theme='light'] .htCore th {
+  color: #1a1a1a !important;
+}
+
+:root .htCore td.current,
+[data-theme='light'] .htCore td.current {
+  color: #1a1a1a !important;
+}
+
+:root .ht_clone_top th,
+:root .ht_clone_left th,
+[data-theme='light'] .ht_clone_top th,
+[data-theme='light'] .ht_clone_left th {
+  color: #202124 !important;
+  font-weight: 600;
+}
+
+:root .htCore td.htInvalid,
+[data-theme='light'] .htCore td.htInvalid {
+  color: #c0392b !important;
+}
