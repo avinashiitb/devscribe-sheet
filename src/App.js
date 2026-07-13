@@ -133,6 +133,7 @@ function App() {
   const [breadcrumbs, setBreadcrumbs] = useState([]);
   const [saveStatus, setSaveStatus] = useState("Saved");
   const [contentDoc, setContentDoc] = useState(null);
+  const [zoom, setZoom] = useState(1.0);
 
   // Toolbar Formatting States
   const [activeFormatting, setActiveFormatting] = useState({
@@ -515,17 +516,52 @@ function App() {
     }, 1500);
   }, [handleSave]);
 
-  // manual Ctrl+S listener
+  // --- Zoom Helpers ---
+  const handleZoomIn = useCallback(() => {
+    setZoom(prev => Math.min(2.0, Number((prev + 0.1).toFixed(1))));
+  }, []);
+
+  const handleZoomOut = useCallback(() => {
+    setZoom(prev => Math.max(0.5, Number((prev - 0.1).toFixed(1))));
+  }, []);
+
+  const handleZoomReset = useCallback(() => {
+    setZoom(1.0);
+  }, []);
+
+  // Effect to re-render Handsontable when zoom changes
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (hotInstanceRef.current && !hotInstanceRef.current.isDestroyed) {
+        hotInstanceRef.current.render();
+      }
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [zoom]);
+
+  // manual Ctrl+S & Zoom keyboard listeners
   useEffect(() => {
     const handleKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         handleSave(true);
       }
+      if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) {
+        e.preventDefault();
+        handleZoomIn();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === '-') {
+        e.preventDefault();
+        handleZoomOut();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === '0') {
+        e.preventDefault();
+        handleZoomReset();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleSave]);
+  }, [handleSave, handleZoomIn, handleZoomOut, handleZoomReset]);
 
   // --- Grid and Formatting Helpers ---
   
@@ -1533,6 +1569,33 @@ function App() {
 
           <div className="toolbar-separator"></div>
 
+          {/* Zoom controls */}
+          <button className="toolbar-btn" title="Zoom Out (Ctrl+-)" onClick={handleZoomOut}>
+            <svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg>
+          </button>
+          <select 
+            className="toolbar-select zoom-select" 
+            value={`${Math.round(zoom * 100)}%`} 
+            onChange={(e) => {
+              const val = parseInt(e.target.value, 10);
+              setZoom(val / 100);
+            }}
+            title="Zoom"
+          >
+            <option value="50%">50%</option>
+            <option value="75%">75%</option>
+            <option value="90%">90%</option>
+            <option value="100%">100%</option>
+            <option value="125%">125%</option>
+            <option value="150%">150%</option>
+            <option value="200%">200%</option>
+          </select>
+          <button className="toolbar-btn" title="Zoom In (Ctrl+=)" onClick={handleZoomIn}>
+            <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+          </button>
+
+          <div className="toolbar-separator"></div>
+
           {/* Font selection */}
           <select 
             className="toolbar-select font-family-select" 
@@ -1690,7 +1753,7 @@ function App() {
       <div className="main-container">
         {/* Grid wrapper */}
         <div className="grid-container">
-          <div id="sheet-grid-container" ref={containerRef}></div>
+          <div id="sheet-grid-container" ref={containerRef} style={{ zoom: zoom }}></div>
         </div>
 
         {/* Sidebar Chart Editor */}
@@ -1807,6 +1870,15 @@ function App() {
           <div className="stat-item">Avg: <span className="stat-val">{stats.avg}</span></div>
           <div className="stat-item">Min: <span className="stat-val">{stats.min}</span></div>
           <div className="stat-item">Max: <span className="stat-val">{stats.max}</span></div>
+          
+          <div className="stats-separator"></div>
+          
+          <div className="footer-zoom-controls">
+            <button className="footer-zoom-btn" title="Zoom Out" onClick={handleZoomOut}>-</button>
+            <span className="footer-zoom-label" onClick={handleZoomReset} title="Reset zoom (Ctrl+0)">{Math.round(zoom * 100)}%</span>
+            <button className="footer-zoom-btn" title="Zoom In" onClick={handleZoomIn}>+</button>
+          </div>
+
           {isPreview && <span className="preview-badge">Preview</span>}
         </div>
       </footer>
